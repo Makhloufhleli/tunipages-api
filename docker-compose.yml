@@ -1,0 +1,96 @@
+services:
+  # Api develop service
+  develop:
+    image: tunipages-api-develop
+    container_name: tunipages-api-develop
+    build:
+      dockerfile: Dockerfile
+      context: .
+      target: production
+    env_file:
+      - .env
+    volumes:
+      - .:/usr/src/app
+    command: yarn start:develop
+    ports:
+      - '8000:${SERVER_PORT}'
+    depends_on:
+      - redis
+      - mysql
+    networks:
+      - backend
+
+  # Api staging service
+  prod:
+    image: tunipages-api-prod
+    container_name: tunipages-api-prod
+    build:
+      dockerfile: Dockerfile
+      context: .
+      target: production
+    env_file:
+      - .env
+    volumes:
+      - .:/usr/src/app
+    command: yarn start:prod
+    ports:
+      - '8080:${SERVER_PORT}'
+    depends_on:
+      - redis
+      - mysql
+    networks:
+      - backend
+
+  #Redis
+  redis:
+    image: redis
+    expose:
+      - '6379'
+    volumes:
+      - redis:/data
+    networks:
+      - backend
+
+  #Adminer
+  adminer:
+    image: adminer
+    depends_on:
+      - mysql
+    ports:
+      - '${ADMINER_PORT:-8081}:8080'
+    restart: always
+    volumes:
+      - mysql:/data
+    networks:
+      - backend
+
+  #Mysql database
+  mysql:
+    image: mysql
+    command: --log-bin-trust-function-creators=1
+    env_file:
+      - .env
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - MYSQL_USER=${DB_USER}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+      - MYSQL_DATABASE=${DB_NAME}
+    expose:
+      - '3306'
+    restart: always
+    volumes:
+      - mysql:/data/mysql
+    networks:
+      - backend
+
+
+volumes:
+  mysql:
+    driver: local
+  redis:
+    driver: local
+
+#Networks
+networks:
+  backend:
+    driver: bridge
